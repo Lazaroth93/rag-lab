@@ -40,8 +40,15 @@ def test_reingesting_identical_source_and_text_is_idempotent() -> None:
 
 
 def test_query_without_relevant_documents_returns_404() -> None:
+    store.add(
+        "known.txt",
+        "This document discusses cloud services and database migrations.",
+        ["This document discusses cloud services and database migrations."],
+    )
     with TestClient(app) as client:
-        response = client.post("/v1/query", json={"question": "unrelated query"})
+        response = client.post(
+            "/v1/query", json={"question": "How are customer credit cards encrypted?"}
+        )
 
     assert response.status_code == 404
 

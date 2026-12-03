@@ -10,5 +10,9 @@
   {
     "source": "pubsub-worker.md",
     "text": "A Pub/Sub worker processes messages asynchronously. A consumer acknowledges a message after successful processing and retries transient failures."
+  },
+  {
+    "source": "cloud-run.md",
+    "text": "Cloud Run runs containerized services without requiring you to manage servers. It can scale instances based on incoming requests and configured concurrency."
   }
 ]

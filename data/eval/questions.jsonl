@@ -1,3 +1,12 @@
-{"question":"Which PostgreSQL extension supports vector similarity search?","expected_source":"pgvector-guide.md"}
-{"question":"What does hit at k measure in retrieval evaluation?","expected_source":"rag-evaluation.md"}
-{"question":"When should a Pub/Sub worker acknowledge a message?","expected_source":"pubsub-worker.md"}
+{"id":"pgvector-cosine","question":"Which PostgreSQL extension supports vector similarity search?","expected_source":"pgvector-guide.md"}
+{"id":"pgvector-inner-product","question":"Can embeddings be ranked by inner product?","expected_source":"pgvector-guide.md"}
+{"id":"hit-at-k","question":"What does hit at k measure in retrieval evaluation?","expected_source":"rag-evaluation.md"}
+{"id":"mrr","question":"What does mean reciprocal rank reward?","expected_source":"rag-evaluation.md"}
+{"id":"pubsub-ack","question":"When should a Pub/Sub consumer acknowledge a message?","expected_source":"pubsub-worker.md"}
+{"id":"pubsub-retry","question":"What should happen to a transient processing failure?","expected_source":"pubsub-worker.md"}
+{"id":"cloud-run-purpose","question":"Which platform runs containers without managing servers?","expected_source":"cloud-run.md"}
+{"id":"cloud-run-scaling","question":"What can Cloud Run scale based on?","expected_source":"cloud-run.md"}
+{"id":"auth-not-covered","question":"How does this service authenticate individual users?","expected_source":null}
+{"id":"migration-not-covered","question":"Which database migration tool is configured?","expected_source":null}
+{"id":"billing-not-covered","question":"What is the monthly price of this cloud service?","expected_source":null}
+{"id":"card-data-not-covered","question":"How is stored credit card data encrypted?","expected_source":null}

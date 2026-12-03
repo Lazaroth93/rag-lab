@@ -17,9 +17,9 @@ Personal project by [Andrés Lázaro](https://github.com/Lazaroth93).
 
 - Text ingestion with content-hash deduplication.
 - Paragraph-aware chunking with source metadata.
-- TF-IDF retrieval baseline with ranked results.
+- TF-IDF retrieval baseline with ranked results and a conservative minimum relevance threshold.
 - Extractive answer that quotes a retrieved chunk and includes a citation.
-- A small, versioned evaluation set with Hit@k and MRR@k.
+- A versioned evaluation set with answerable and unanswerable queries.
 - API tests that run locally without API keys or cloud services.
 
 ## Architecture
@@ -103,15 +103,15 @@ The query endpoint returns a quoted passage and its source citation; it does not
 ## Tests and verification
 
 ```bash
-pytest
+python -m pytest
 python -m rag_lab.evaluate
 ```
 
-The tests cover chunking, duplicate ingestion, API validation, retrieval, and citation references. The evaluation uses a small synthetic corpus and reports retrieval metrics; it is a smoke baseline, not a general benchmark. Both run locally without secrets or network access.
+The tests cover chunking, duplicate ingestion, API validation, retrieval, and citation references. The evaluation reports answerable Hit@k/MRR@k separately from the unanswerable retrieval rate. The lexical baseline rejects results below a fixed minimum TF-IDF score (0.2); this improves the current small test set but is not a calibrated confidence score. It uses a small synthetic corpus and is a regression smoke test, not a general benchmark or a measure of answer quality. Both run locally without secrets or network access.
 
 ## Evaluation
 
-The checked-in synthetic corpus and questions make local regression checks reproducible. The corpus is deliberately small and hand-authored; its metrics are only a smoke baseline, not evidence of general retrieval quality. A larger reviewed evaluation set will be added before vector search is introduced.
+The checked-in synthetic corpus and questions make local regression checks reproducible. The corpus is deliberately small and hand-authored; its metrics are only a smoke baseline, not evidence of general retrieval quality. Queries and expected sources should be reviewed before expanding the set, and results should be split by query type before vector search is introduced.
 
 ## Limitations
 
@@ -123,7 +123,7 @@ The checked-in synthetic corpus and questions make local regression checks repro
 ## Roadmap
 
 1. **M1 — Retrieval baseline:** text ingestion, chunking, TF-IDF, citations, tests.
-2. **M2 — Reproducible evaluation:** expand the golden questions, add answerable/unanswerable cases and compare retrieval configurations.
+2. **M2 — Reproducible evaluation:** expand the golden questions, add answerable/unanswerable cases and compare retrieval configurations. *(Initial small set added; needs broader human review.)*
 3. **M3 — Persistence and semantic retrieval:** PostgreSQL/pgvector and embedding-provider interface.
 4. **M4 — Hybrid retrieval:** compare lexical, vector, and fused results.
 5. **M5 — Optional generation/orchestration:** cited answers, refusal checks, and LangGraph only if it adds measurable value.
