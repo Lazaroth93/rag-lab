@@ -1,6 +1,8 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 
 from rag_lab.ingestion import ingest_text
 from rag_lab.models import (
@@ -29,6 +31,13 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+UI_PATH = Path(__file__).parent / "static" / "index.html"
+
+
+@app.get("/", include_in_schema=False)
+def home() -> FileResponse:
+    return FileResponse(UI_PATH)
 
 
 @app.get("/healthz")

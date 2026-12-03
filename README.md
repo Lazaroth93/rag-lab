@@ -2,7 +2,7 @@
 
 An evaluated retrieval-augmented generation service, built in small, testable milestones. The first milestone is a deterministic retrieval baseline: ingest text, split it into chunks, find relevant passages, and return source-linked excerpts. It deliberately does not call an LLM yet.
 
-**Status:** Milestone 1 — local retrieval baseline.  
+**Status:** Local retrieval baseline with a simple web interface.
 **Demo:** Run locally; no hosted demo yet.
 
 ## Why this project
@@ -19,6 +19,7 @@ Personal project by [Andrés Lázaro](https://github.com/Lazaroth93).
 - Paragraph-aware chunking with source metadata.
 - TF-IDF retrieval baseline with ranked results and a conservative minimum relevance threshold.
 - Extractive answer that quotes a retrieved chunk and includes a citation.
+- Browser UI to upload `.txt` files or paste text, ask questions, and inspect cited passages.
 - A versioned evaluation set with answerable and unanswerable queries.
 - API tests that run locally without API keys or cloud services.
 
@@ -26,7 +27,8 @@ Personal project by [Andrés Lázaro](https://github.com/Lazaroth93).
 
 ```mermaid
 flowchart LR
-    Client --> API[FastAPI]
+    Browser[Web UI] --> API[FastAPI]
+    Client --> API
     API --> Ingest[Ingestion and chunking]
     Ingest --> Store[(In-memory document store)]
     API --> Search[TF-IDF retrieval baseline]
@@ -41,7 +43,7 @@ The in-memory store is an intentional first milestone, not the final architectur
 
 | Area | Technologies |
 |---|---|
-| API | Python 3.11+, FastAPI, Pydantic |
+| API / UI | Python 3.11+, FastAPI, Pydantic, HTML/CSS/JavaScript |
 | Baseline retrieval | scikit-learn TF-IDF |
 | Tests | pytest, HTTPX |
 
@@ -82,7 +84,9 @@ python -m pip install -e ".[dev]"
 uvicorn rag_lab.main:app --reload
 ```
 
-Open `http://127.0.0.1:8000/docs`.
+Open `http://127.0.0.1:8000/` for the web interface or `/docs` for the API documentation.
+
+The interface uploads plain-text content to the local API; it does not store files on disk. The API's current in-memory store is shared with the UI and is cleared when the server restarts.
 
 ## Quick API example
 
@@ -119,6 +123,7 @@ The checked-in synthetic corpus and questions make local regression checks repro
 - TF-IDF is a lexical baseline; it does not understand semantic paraphrases.
 - The answer is extractive, not LLM-generated.
 - This local demo has no authentication and must not be exposed as a public service.
+- The UI accepts text files only; PDFs and Word documents are not parsed.
 
 ## Roadmap
 

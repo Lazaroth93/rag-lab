@@ -7,6 +7,16 @@ def setup_function() -> None:
     store.clear()
 
 
+def test_home_serves_the_rag_lab_interface() -> None:
+    with TestClient(app) as client:
+        response = client.get("/")
+
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "Añade una fuente" in response.text
+    assert "Fragmentos recuperados" in response.text
+
+
 def test_ingest_and_query_returns_a_source_citation() -> None:
     with TestClient(app) as client:
         ingested = client.post(
