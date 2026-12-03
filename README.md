@@ -1,0 +1,133 @@
+# RAG Lab
+
+An evaluated retrieval-augmented generation service, built in small, testable milestones. The first milestone is a deterministic retrieval baseline: ingest text, split it into chunks, find relevant passages, and return source-linked excerpts. It deliberately does not call an LLM yet.
+
+**Status:** Milestone 1 — local retrieval baseline.  
+**Demo:** Run locally; no hosted demo yet.
+
+## Why this project
+
+Many RAG demos show a chat response but do not show whether retrieval found the right evidence. RAG Lab starts with a measurable baseline, then will compare lexical, vector, and hybrid retrieval before adding generated answers.
+
+## My contribution
+
+Personal project by [Andrés Lázaro](https://github.com/Lazaroth93).
+
+## Features
+
+- Text ingestion with content-hash deduplication.
+- Paragraph-aware chunking with source metadata.
+- TF-IDF retrieval baseline with ranked results.
+- Extractive answer that quotes a retrieved chunk and includes a citation.
+- A small, versioned evaluation set with Hit@k and MRR@k.
+- API tests that run locally without API keys or cloud services.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Client --> API[FastAPI]
+    API --> Ingest[Ingestion and chunking]
+    Ingest --> Store[(In-memory document store)]
+    API --> Search[TF-IDF retrieval baseline]
+    Search --> Store
+    Search --> Cite[Extractive answer and source citation]
+    Cite --> Client
+```
+
+The in-memory store is an intentional first milestone, not the final architecture. Later milestones will add PostgreSQL/pgvector persistence, dense and hybrid retrieval, a golden evaluation set, and only then an optional LangGraph flow if measurements justify it.
+
+## Tech stack
+
+| Area | Technologies |
+|---|---|
+| API | Python 3.11+, FastAPI, Pydantic |
+| Baseline retrieval | scikit-learn TF-IDF |
+| Tests | pytest, HTTPX |
+
+## Requirements
+
+- Python 3.11+
+- pip
+
+## Configuration
+
+No API key or external service is required for Milestone 1. `.env.example` is a placeholder for later configuration; never put real credentials in the repository.
+
+## Run locally
+
+```bash
+git clone https://github.com/Lazaroth93/rag-lab.git
+cd rag-lab
+python -m venv .venv
+```
+
+Activate the environment:
+
+```powershell
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+```
+
+```bash
+# macOS / Linux
+source .venv/bin/activate
+```
+
+Install and start:
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+uvicorn rag_lab.main:app --reload
+```
+
+Open `http://127.0.0.1:8000/docs`.
+
+## Quick API example
+
+```bash
+curl -X POST http://127.0.0.1:8000/v1/documents/text \
+  -H "Content-Type: application/json" \
+  -d "{\"source\":\"sample.txt\",\"text\":\"PostgreSQL supports full-text search and vector similarity through pgvector.\"}"
+```
+
+```bash
+curl -X POST http://127.0.0.1:8000/v1/query \
+  -H "Content-Type: application/json" \
+  -d "{\"question\":\"How can PostgreSQL search vectors?\",\"top_k\":3}"
+```
+
+The query endpoint returns a quoted passage and its source citation; it does not claim to generate a novel answer.
+
+## Tests and verification
+
+```bash
+pytest
+python -m rag_lab.evaluate
+```
+
+The tests cover chunking, duplicate ingestion, API validation, retrieval, and citation references. The evaluation uses a small synthetic corpus and reports retrieval metrics; it is a smoke baseline, not a general benchmark. Both run locally without secrets or network access.
+
+## Evaluation
+
+The checked-in synthetic corpus and questions make local regression checks reproducible. The corpus is deliberately small and hand-authored; its metrics are only a smoke baseline, not evidence of general retrieval quality. A larger reviewed evaluation set will be added before vector search is introduced.
+
+## Limitations
+
+- Documents are held in memory and disappear when the process restarts.
+- TF-IDF is a lexical baseline; it does not understand semantic paraphrases.
+- The answer is extractive, not LLM-generated.
+- This local demo has no authentication and must not be exposed as a public service.
+
+## Roadmap
+
+1. **M1 — Retrieval baseline:** text ingestion, chunking, TF-IDF, citations, tests.
+2. **M2 — Reproducible evaluation:** expand the golden questions, add answerable/unanswerable cases and compare retrieval configurations.
+3. **M3 — Persistence and semantic retrieval:** PostgreSQL/pgvector and embedding-provider interface.
+4. **M4 — Hybrid retrieval:** compare lexical, vector, and fused results.
+5. **M5 — Optional generation/orchestration:** cited answers, refusal checks, and LangGraph only if it adds measurable value.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

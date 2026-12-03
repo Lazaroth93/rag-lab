@@ -1,0 +1,34 @@
+from pydantic import BaseModel, Field
+
+
+class IngestTextRequest(BaseModel):
+    source: str = Field(min_length=1, max_length=300)
+    text: str = Field(min_length=1, max_length=200_000)
+
+
+class IngestTextResponse(BaseModel):
+    document_id: str
+    source: str
+    status: str
+    chunks: int
+
+
+class QueryRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2_000)
+    top_k: int = Field(default=3, ge=1, le=10)
+
+
+class RetrievedChunk(BaseModel):
+    chunk_id: str
+    document_id: str
+    source: str
+    text: str
+    score: float
+    citation: str
+
+
+class QueryResponse(BaseModel):
+    question: str
+    answer: str
+    citations: list[str]
+    retrieved: list[RetrievedChunk]

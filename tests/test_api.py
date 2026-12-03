@@ -1,0 +1,53 @@
+from fastapi.testclient import TestClient
+
+from rag_lab.main import app, store
+
+
+def setup_function() -> None:
+    store.clear()
+
+
+def test_ingest_and_query_returns_a_source_citation() -> None:
+    with TestClient(app) as client:
+        ingested = client.post(
+            "/v1/documents/text",
+            json={
+                "source": "pgvector.md",
+                "text": "PostgreSQL can store vector embeddings with the pgvector extension.",
+            },
+        )
+        result = client.post(
+            "/v1/query",
+            json={"question": "How does PostgreSQL store vector embeddings?"},
+        )
+
+    assert ingested.status_code == 201
+    assert ingested.json()["status"] == "created"
+    assert result.status_code == 200
+    assert "pgvector" in result.json()["answer"]
+    assert result.json()["citations"][0].startswith("[1] pgvector.md")
+
+
+def test_reingesting_identical_source_and_text_is_idempotent() -> None:
+    payload = {"source": "notes.txt", "text": "Pub/Sub delivers messages asynchronously."}
+    with TestClient(app) as client:
+        first = client.post("/v1/documents/text", json=payload)
+        second = client.post("/v1/documents/text", json=payload)
+
+    assert first.json()["document_id"] == second.json()["document_id"]
+    assert first.json()["status"] == "created"
+    assert second.json()["status"] == "unchanged"
+
+
+def test_query_without_relevant_documents_returns_404() -> None:
+    with TestClient(app) as client:
+        response = client.post("/v1/query", json={"question": "unrelated query"})
+
+    assert response.status_code == 404
+
+
+def test_invalid_top_k_is_rejected() -> None:
+    with TestClient(app) as client:
+        response = client.post("/v1/search", json={"question": "vector", "top_k": 0})
+
+    assert response.status_code == 422

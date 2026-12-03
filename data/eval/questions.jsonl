@@ -1,0 +1,3 @@
+{"question":"Which PostgreSQL extension supports vector similarity search?","expected_source":"pgvector-guide.md"}
+{"question":"What does hit at k measure in retrieval evaluation?","expected_source":"rag-evaluation.md"}
+{"question":"When should a Pub/Sub worker acknowledge a message?","expected_source":"pubsub-worker.md"}

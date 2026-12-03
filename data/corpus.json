@@ -1,0 +1,14 @@
+[
+  {
+    "source": "pgvector-guide.md",
+    "text": "The pgvector extension adds vector storage and similarity search to PostgreSQL. Embeddings can be indexed and ranked by cosine distance or inner product."
+  },
+  {
+    "source": "rag-evaluation.md",
+    "text": "Retrieval evaluation measures whether relevant evidence appears near the top of search results. Hit at k measures whether a relevant result is present in the first k results. Mean reciprocal rank rewards relevant results appearing earlier."
+  },
+  {
+    "source": "pubsub-worker.md",
+    "text": "A Pub/Sub worker processes messages asynchronously. A consumer acknowledges a message after successful processing and retries transient failures."
+  }
+]
