@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class IngestTextRequest(BaseModel):
@@ -16,6 +16,15 @@ class IngestTextResponse(BaseModel):
 class QueryRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2_000)
     top_k: int = Field(default=3, ge=1, le=10)
+
+    @field_validator("question", mode="before")
+    @classmethod
+    def question_must_contain_text(cls, value: object) -> object:
+        if isinstance(value, str):
+            value = value.strip()
+            if not value:
+                raise ValueError("Escribe al menos una palabra, frase o término para buscar.")
+        return value
 
 
 class RetrievedChunk(BaseModel):

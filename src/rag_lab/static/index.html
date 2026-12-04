@@ -374,6 +374,11 @@
     document.getElementById("query-form").addEventListener("submit", async event => {
       event.preventDefault();
       clearNotice("query-notice");
+      if (!questionInput.value.trim()) {
+        showNotice("query-notice", "Escribe al menos una palabra, frase o término para buscar.", "error");
+        questionInput.focus();
+        return;
+      }
       queryButton.disabled = true;
       queryButton.textContent = "Buscando…";
       try {

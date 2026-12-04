@@ -20,6 +20,7 @@ def test_home_serves_the_rag_lab_interface() -> None:
     assert "Añade una fuente" in response.text
     assert ".pdf (10 MB)" in response.text
     assert "Fragmentos recuperados" in response.text
+    assert "Escribe al menos una palabra, frase o término para buscar." in response.text
 
 
 def test_ingest_and_query_returns_a_source_citation() -> None:
@@ -102,3 +103,13 @@ def test_invalid_top_k_is_rejected() -> None:
         response = client.post("/v1/search", json={"question": "vector", "top_k": 0})
 
     assert response.status_code == 422
+
+
+def test_whitespace_only_query_is_rejected_with_helpful_message() -> None:
+    with TestClient(app) as client:
+        response = client.post("/v1/query", json={"question": "   \t  "})
+
+    assert response.status_code == 422
+    assert "Escribe al menos una palabra, frase o término para buscar." in str(
+        response.json()["detail"]
+    )
