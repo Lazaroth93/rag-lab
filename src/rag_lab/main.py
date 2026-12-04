@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 
 from rag_lab.ingestion import ingest_text
@@ -11,6 +11,12 @@ from rag_lab.models import (
     QueryRequest,
     QueryResponse,
     RetrievedChunk,
+)
+from rag_lab.pdf import (
+    MAX_PDF_BYTES,
+    PdfExtractionError,
+    PdfTooLargeError,
+    extract_pdf_text,
 )
 from rag_lab.retrieval import TfidfRetriever
 from rag_lab.store import InMemoryStore
@@ -48,6 +54,35 @@ def health() -> dict[str, str]:
 @app.post("/v1/documents/text", response_model=IngestTextResponse, status_code=201)
 def add_text(request: IngestTextRequest) -> IngestTextResponse:
     result = ingest_text(store, request.source, request.text)
+    return IngestTextResponse(
+        document_id=result.document_id,
+        source=result.source,
+        status=result.status,
+        chunks=len(result.chunks),
+    )
+
+
+@app.post("/v1/documents/pdf", response_model=IngestTextResponse, status_code=201)
+async def add_pdf(
+    request: Request,
+    filename: str = Query(min_length=1, max_length=300),
+) -> IngestTextResponse:
+    normalized_name = filename.replace("\\", "/").rsplit("/", 1)[-1].strip()
+    if not normalized_name.lower().endswith(".pdf"):
+        raise HTTPException(status_code=415, detail="Only .pdf files are supported.")
+
+    content_length = request.headers.get("content-length")
+    if content_length and content_length.isdigit() and int(content_length) > MAX_PDF_BYTES:
+        raise HTTPException(status_code=413, detail="The PDF exceeds the 10 MB upload limit.")
+    content = await request.body()
+    try:
+        text = extract_pdf_text(content)
+    except PdfTooLargeError as error:
+        raise HTTPException(status_code=413, detail=str(error)) from error
+    except PdfExtractionError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+    result = ingest_text(store, normalized_name, text)
     return IngestTextResponse(
         document_id=result.document_id,
         source=result.source,

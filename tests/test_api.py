@@ -1,6 +1,10 @@
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from rag_lab.main import app, store
+
+PDF_FIXTURE = Path(__file__).parent / "fixtures" / "sample-selectable-text.pdf"
 
 
 def setup_function() -> None:
@@ -36,6 +40,35 @@ def test_ingest_and_query_returns_a_source_citation() -> None:
     assert result.status_code == 200
     assert "pgvector" in result.json()["answer"]
     assert result.json()["citations"][0].startswith("[1] pgvector.md")
+
+
+def test_pdf_upload_ingests_extracted_text_for_search() -> None:
+    with TestClient(app) as client:
+        ingested = client.post(
+            "/v1/documents/pdf?filename=pgvector-guide.pdf",
+            content=PDF_FIXTURE.read_bytes(),
+            headers={"content-type": "application/pdf"},
+        )
+        result = client.post(
+            "/v1/query",
+            json={"question": "Where are pgvector embeddings stored?"},
+        )
+
+    assert ingested.status_code == 201
+    assert ingested.json()["source"] == "pgvector-guide.pdf"
+    assert result.status_code == 200
+    assert "PostgreSQL" in result.json()["answer"]
+    assert result.json()["citations"][0].startswith("[1] pgvector-guide.pdf")
+
+
+def test_pdf_upload_rejects_other_file_types() -> None:
+    with TestClient(app) as client:
+        response = client.post(
+            "/v1/documents/pdf?filename=notes.txt",
+            content=b"plain text",
+        )
+
+    assert response.status_code == 415
 
 
 def test_reingesting_identical_source_and_text_is_idempotent() -> None:

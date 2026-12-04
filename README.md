@@ -20,6 +20,7 @@ Personal project by [Andrés Lázaro](https://github.com/Lazaroth93).
 - TF-IDF retrieval baseline with ranked results and a conservative minimum relevance threshold.
 - Extractive answer that quotes a retrieved chunk and includes a citation.
 - Browser UI to upload `.txt` files or paste text, ask questions, and inspect cited passages.
+- API endpoint extracts selectable text from PDF files (PDF upload in the browser UI is the next integration).
 - A versioned evaluation set with answerable and unanswerable queries.
 - API tests that run locally without API keys or cloud services.
 
@@ -104,6 +105,16 @@ curl -X POST http://127.0.0.1:8000/v1/query \
 
 The query endpoint returns a quoted passage and its source citation; it does not claim to generate a novel answer.
 
+The API also accepts a raw PDF upload (maximum 10 MB and 100 pages):
+
+```bash
+curl -X POST "http://127.0.0.1:8000/v1/documents/pdf?filename=manual.pdf" \
+  -H "Content-Type: application/pdf" \
+  --data-binary "@manual.pdf"
+```
+
+Only PDFs with selectable text are supported. Scanned/image-only documents require OCR and are rejected with an explanatory error. Extracted text is limited to 200,000 characters.
+
 ## Tests and verification
 
 ```bash
@@ -111,7 +122,7 @@ python -m pytest
 python -m rag_lab.evaluate
 ```
 
-The tests cover chunking, duplicate ingestion, API validation, retrieval, and citation references. The evaluation reports answerable Hit@k/MRR@k separately from the unanswerable retrieval rate. The lexical baseline rejects results below a fixed minimum TF-IDF score (0.2); this improves the current small test set but is not a calibrated confidence score. It uses a small synthetic corpus and is a regression smoke test, not a general benchmark or a measure of answer quality. Both run locally without secrets or network access.
+The tests cover chunking, PDF text extraction, duplicate ingestion, API validation, retrieval, and citation references. The evaluation reports answerable Hit@k/MRR@k separately from the unanswerable retrieval rate. The lexical baseline rejects results below a fixed minimum TF-IDF score (0.2); this improves the current small test set but is not a calibrated confidence score. It uses a small synthetic corpus and is a regression smoke test, not a general benchmark or a measure of answer quality. Both run locally without secrets or network access.
 
 ## Evaluation
 
@@ -123,7 +134,8 @@ The checked-in synthetic corpus and questions make local regression checks repro
 - TF-IDF is a lexical baseline; it does not understand semantic paraphrases.
 - The answer is extractive, not LLM-generated.
 - This local demo has no authentication and must not be exposed as a public service.
-- The UI accepts text files only; PDFs and Word documents are not parsed.
+- The browser UI currently accepts text files only; PDF ingestion is available through the API until the next UI integration.
+- PDF extraction does not perform OCR, preserve layout, or reliably extract complex tables.
 
 ## Roadmap
 
