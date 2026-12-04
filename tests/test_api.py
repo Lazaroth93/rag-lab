@@ -18,6 +18,7 @@ def test_home_serves_the_rag_lab_interface() -> None:
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
     assert "Añade una fuente" in response.text
+    assert ".pdf (10 MB)" in response.text
     assert "Fragmentos recuperados" in response.text
 
 

@@ -19,8 +19,7 @@ Personal project by [Andrés Lázaro](https://github.com/Lazaroth93).
 - Paragraph-aware chunking with source metadata.
 - TF-IDF retrieval baseline with ranked results and a conservative minimum relevance threshold.
 - Extractive answer that quotes a retrieved chunk and includes a citation.
-- Browser UI to upload `.txt` files or paste text, ask questions, and inspect cited passages.
-- API endpoint extracts selectable text from PDF files (PDF upload in the browser UI is the next integration).
+- Browser UI to upload `.txt` or `.pdf` files, paste text, ask questions, and inspect cited passages.
 - A versioned evaluation set with answerable and unanswerable queries.
 - API tests that run locally without API keys or cloud services.
 
@@ -134,7 +133,7 @@ The checked-in synthetic corpus and questions make local regression checks repro
 - TF-IDF is a lexical baseline; it does not understand semantic paraphrases.
 - The answer is extractive, not LLM-generated.
 - This local demo has no authentication and must not be exposed as a public service.
-- The browser UI currently accepts text files only; PDF ingestion is available through the API until the next UI integration.
+- The browser UI accepts `.txt` and `.pdf`; Word and other formats are not parsed.
 - PDF extraction does not perform OCR, preserve layout, or reliably extract complex tables.
 
 ## Roadmap

@@ -161,9 +161,9 @@
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
             <span class="drop-main">Suelta tu archivo aquí o <span class="link-button">explora</span></span>
-            <span class="drop-hint">Solo archivos .txt · máximo 200 KB</span>
+            <span class="drop-hint">Archivos .txt (200 KB) y .pdf (10 MB) · PDF con texto seleccionable</span>
           </label>
-          <input class="sr-only" type="file" id="file-input" accept=".txt,text/plain">
+          <input class="sr-only" type="file" id="file-input" accept=".txt,.pdf,text/plain,application/pdf">
           <div class="divider">o pega el texto</div>
           <form id="ingest-form">
             <div class="source-row">
@@ -171,7 +171,7 @@
               <input class="text-input" id="source-input" name="source" maxlength="300" placeholder="ej. manual-de-equipo.txt" required>
             </div>
             <label class="field-label" for="document-input">Contenido</label>
-            <textarea class="text-area" id="document-input" name="text" maxlength="200000" placeholder="Pega aquí el texto que quieras consultar…" required></textarea>
+            <textarea class="text-area" id="document-input" name="text" maxlength="200000" placeholder="Pega aquí el texto que quieras consultar…"></textarea>
             <div class="field-help">Se divide en fragmentos para la búsqueda. El contenido vive en memoria mientras el servidor está activo.</div>
             <button class="primary-button" id="ingest-button" type="submit">
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14m-7-7h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -229,6 +229,7 @@
     const dropzone = document.getElementById("dropzone");
     const ingestButton = document.getElementById("ingest-button");
     const queryButton = document.getElementById("query-button");
+    let pendingPdf = null;
 
     function showNotice(id, message, kind) {
       const notice = document.getElementById(id);
@@ -242,14 +243,29 @@
     }
     function fileToForm(file) {
       if (!file) return;
-      if (!file.name.toLowerCase().endsWith(".txt") && file.type !== "text/plain") {
-        showNotice("ingest-notice", "Ese formato no está soportado. Selecciona un archivo .txt.", "error");
+      const isPdf = file.name.toLowerCase().endsWith(".pdf") || file.type === "application/pdf";
+      const isText = file.name.toLowerCase().endsWith(".txt") || file.type === "text/plain";
+      if (!isPdf && !isText) {
+        showNotice("ingest-notice", "Formato no compatible. Selecciona un archivo .txt o .pdf.", "error");
         return;
       }
-      if (file.size > 200000) {
-        showNotice("ingest-notice", "El archivo supera el límite de 200 KB.", "error");
+      const maxSize = isPdf ? 10 * 1024 * 1024 : 200000;
+      if (file.size > maxSize) {
+        showNotice("ingest-notice", isPdf
+          ? "El PDF supera el límite de 10 MB."
+          : "El archivo de texto supera el límite de 200 KB.", "error");
         return;
       }
+      if (isPdf) {
+        pendingPdf = file;
+        sourceInput.value = file.name;
+        documentInput.value = "";
+        documentInput.placeholder = "PDF listo para cargar. El texto se extraerá al añadir el documento.";
+        showNotice("ingest-notice", `PDF seleccionado: ${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB.`, "success");
+        return;
+      }
+      pendingPdf = null;
+      documentInput.placeholder = "Pega aquí el texto que quieras consultar…";
       const reader = new FileReader();
       reader.onload = () => {
         sourceInput.value = file.name;
@@ -260,6 +276,12 @@
       reader.readAsText(file);
     }
     fileInput.addEventListener("change", () => fileToForm(fileInput.files[0]));
+    documentInput.addEventListener("input", () => {
+      if (pendingPdf && documentInput.value) {
+        pendingPdf = null;
+        documentInput.placeholder = "Pega aquí el texto que quieras consultar…";
+      }
+    });
     for (const eventName of ["dragenter", "dragover"]) {
       dropzone.addEventListener(eventName, event => {
         event.preventDefault();
@@ -286,17 +308,34 @@
     document.getElementById("ingest-form").addEventListener("submit", async event => {
       event.preventDefault();
       clearNotice("ingest-notice");
+      if (!sourceInput.value.trim()) {
+        showNotice("ingest-notice", "Indica el nombre de la fuente.", "error");
+        sourceInput.focus();
+        return;
+      }
+      if (!pendingPdf && !documentInput.value.trim()) {
+        showNotice("ingest-notice", "Selecciona un archivo o pega el contenido del documento.", "error");
+        documentInput.focus();
+        return;
+      }
       ingestButton.disabled = true;
       ingestButton.textContent = "Añadiendo…";
       try {
-        const response = await fetch("/v1/documents/text", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ source: sourceInput.value.trim(), text: documentInput.value.trim() })
-        });
+        const response = pendingPdf
+          ? await fetch(`/v1/documents/pdf?filename=${encodeURIComponent(pendingPdf.name)}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/pdf" },
+              body: pendingPdf
+            })
+          : await fetch("/v1/documents/text", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ source: sourceInput.value.trim(), text: documentInput.value.trim() })
+            });
         const data = await readApiResponse(response);
         const outcome = data.status === "unchanged" ? "ya estaba en el índice" : "añadido al índice";
         showNotice("ingest-notice", `Documento ${outcome}: ${data.chunks} fragmento(s) · ${data.source}`, "success");
+        pendingPdf = null;
       } catch (error) {
         showNotice("ingest-notice", error.message || "No se pudo añadir el documento.", "error");
       } finally {
