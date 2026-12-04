@@ -121,7 +121,7 @@ python -m pytest
 python -m rag_lab.evaluate
 ```
 
-The tests cover chunking, PDF text extraction, duplicate ingestion, API validation, retrieval, and citation references. The evaluation reports answerable Hit@k/MRR@k separately from the unanswerable retrieval rate. The lexical baseline rejects results below a fixed minimum TF-IDF score (0.2); this improves the current small test set but is not a calibrated confidence score. It uses a small synthetic corpus and is a regression smoke test, not a general benchmark or a measure of answer quality. Both run locally without secrets or network access.
+The tests cover chunking, PDF text extraction, duplicate ingestion, API validation, retrieval, and citation references. Retrieval combines a TF-IDF score threshold with a minimum 60% overlap of meaningful, accent-normalized query terms in the same chunk; this lets focused names match even when a long chunk dilutes cosine similarity, while rejecting weak keyword coincidences. This is a lexical heuristic, not calibrated confidence, and cannot infer synonyms. The evaluation reports answerable Hit@k/MRR@k separately from the unanswerable retrieval rate; its small synthetic corpus is a regression smoke test, not a general benchmark or a measure of answer quality.
 
 ## Evaluation
 
@@ -131,6 +131,7 @@ The checked-in synthetic corpus and questions make local regression checks repro
 
 - Documents are held in memory and disappear when the process restarts.
 - TF-IDF is a lexical baseline; it does not understand semantic paraphrases.
+- Relevance cutoffs need continued calibration with a larger, reviewed question set; lexical matching can miss synonyms and paraphrases.
 - The answer is extractive, not LLM-generated.
 - This local demo has no authentication and must not be exposed as a public service.
 - The browser UI accepts `.txt` and `.pdf`; Word and other formats are not parsed.
